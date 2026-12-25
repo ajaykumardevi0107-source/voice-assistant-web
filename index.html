@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Assistant — Tamil &amp; English AI Phone Call</title>
+  <meta name="description" content="Voice Assistant supporting Tamil (ta-IN) and English (en-IN) speech recognition, OpenRouter AI, and spoken responses." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-dot" aria-hidden="true"></div>
+        <div>
+          <h1>Voice Assistant</h1>
+          <p class="subtitle">OpenRouter API &middot; Tamil (ta-IN) &amp; English (en-IN)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="statusBadge" class="badge">Ready</span>
+        <button id="toggleSettingsBtn" type="button" class="btn icon-btn" aria-expanded="true" aria-controls="settingsPanel">
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings">
+      <div class="field field-wide">
+        <label for="apiKeyInput">OpenRouter API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="sk-or-v1-... (optional if OPENROUTER_API_KEY env var is set)" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="modelInput">OpenRouter Model</label>
+        <input id="modelInput" list="modelOptions" value="openrouter/auto" placeholder="openrouter/auto" />
+        <datalist id="modelOptions">
+          <option value="openrouter/auto"></option>
+          <option value="anthropic/claude-sonnet-4.5"></option>
+          <option value="anthropic/claude-3.5-sonnet"></option>
+          <option value="google/gemini-2.5-flash"></option>
+          <option value="openai/gpt-4o-mini"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="micModeSelect">Microphone Mode</label>
+        <select id="micModeSelect">
+          <option value="auto">Auto (Browser &rarr; Local PC Mic)</option>
+          <option value="windows">Windows PC Mic (Local Only)</option>
+          <option value="browser">Browser Speech</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="langSelect">Speech Language</label>
+        <select id="langSelect">
+          <option value="ta-IN">Tamil (ta-IN)</option>
+          <option value="en-IN">English (en-IN)</option>
+        </select>
+      </div>
+      <div class="field toggle-field">
+        <label for="autoSpeakToggle">Voice Reply</label>
+        <label class="switch">
+          <input id="autoSpeakToggle" type="checkbox" checked />
+          <span class="slider"></span>
+          <span id="autoSpeakLabel" class="switch-text">Auto-speak on</span>
+        </label>
+      </div>
+    </section>
+
+    <section id="replyText" class="conversation" aria-live="polite">
+      <div class="placeholder">
+        <p class="placeholder-title">Tap <strong>Talk</strong> and speak, or type below.</p>
+        <p class="placeholder-sub">Supports Tamil (<code>ta-IN</code>) with automatic <code>en-IN</code> fallback, OpenRouter models, and offline mode when no key is set.</p>
+        <div class="quick-chips">
+          <button type="button" class="chip" data-prompt="Hello! How are you?">Say hello</button>
+          <button type="button" class="chip" data-prompt="What time is it?">Check time</button>
+          <button type="button" class="chip" data-prompt="What is 25 * 4?">Quick math</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="noticeBar" class="notice" hidden></div>
+
+    <form id="textForm" class="composer">
+      <input id="textInput" type="text" placeholder="Type a message in Tamil or English..." maxlength="2000" />
+      <button type="submit" id="sendButton" class="btn secondary">Send</button>
+    </form>
+
+    <footer class="controls">
+      <button id="talkButton" type="button" class="btn primary">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="talkButtonLabel">Talk</span>
+      </button>
+      <button id="stopSpeakButton" type="button" class="btn secondary">Stop Voice</button>
+      <button id="exportButton" type="button" class="btn ghost">Export</button>
+      <button id="clearButton" type="button" class="btn ghost">Clear</button>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
