@@ -1,4 +1,4 @@
-export const DEFAULT_OPENROUTER_MODEL = "openrouter/auto";
+export const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6";
 
 export const SYSTEM_PROMPT =
   "You are a friendly voice assistant talking to the user on a phone call. " +
@@ -14,8 +14,8 @@ export const SYSTEM_PROMPT =
 
 export function getEnvKeys() {
   return {
-    openrouterKey: (process.env.OPENROUTER_API_KEY || "").trim(),
     anthropicKey: (process.env.ANTHROPIC_API_KEY || "").trim(),
+    openrouterKey: (process.env.OPENROUTER_API_KEY || "").trim(),
   };
 }
 
@@ -111,9 +111,9 @@ export function generateOfflineReply(userText) {
   }
 
   if (isTamil) {
-    return `நீங்கள் சொன்னது கேட்டது: ${userText}. முழு AI பதில்களுக்கு உங்கள் OpenRouter API key-ஐ Settings-ல் உள்ளிடவும்.`;
+    return `நீங்கள் சொன்னது கேட்டது: ${userText}. முழு Claude பதில்களுக்கு உங்கள் Anthropic API key-ஐ Settings-ல் உள்ளிடவும்.`;
   }
-  return `I heard you say: ${userText}. Add your OpenRouter API key in Settings for full AI replies, or ask me the time, date, or quick math.`;
+  return `I heard you say: ${userText}. Add your Anthropic API key in Settings for full Claude replies, or ask me the time, date, or quick math.`;
 }
 
 function extractOpenRouterReply(data) {
@@ -137,44 +137,6 @@ function extractAnthropicReply(data) {
     }
   }
   return "";
-}
-
-export async function callOpenRouter(apiKey, model, history, referer) {
-  const messages = [{ role: "system", content: SYSTEM_PROMPT }, ...history];
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": referer || "https://voice-assistant-web.vercel.app",
-      "X-Title": "Voice Assistant",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 300,
-      messages,
-    }),
-    signal: AbortSignal.timeout(28000),
-  });
-
-  const rawText = await res.text();
-  let data = {};
-  try {
-    data = JSON.parse(rawText);
-  } catch {
-    data = {};
-  }
-
-  if (!res.ok) {
-    const errMsg = data?.error?.message || rawText || `HTTP ${res.status}`;
-    return { reply: null, error: `OpenRouter API error: ${errMsg}`, status: res.status };
-  }
-
-  const reply = extractOpenRouterReply(data);
-  if (!reply) {
-    return { reply: null, error: "Error: Empty reply from OpenRouter.", status: 502 };
-  }
-  return { reply, error: null, status: 200 };
 }
 
 export async function callAnthropic(apiKey, model, history) {
@@ -204,12 +166,50 @@ export async function callAnthropic(apiKey, model, history) {
 
   if (!res.ok) {
     const errMsg = data?.error?.message || rawText || `HTTP ${res.status}`;
-    return { reply: null, error: `Anthropic API error: ${errMsg}`, status: res.status };
+    return { reply: null, error: `API error: ${errMsg}`, status: res.status };
   }
 
   const reply = extractAnthropicReply(data);
   if (!reply) {
-    return { reply: null, error: "Error: Empty reply from Anthropic API.", status: 502 };
+    return { reply: null, error: "Error: Empty reply from Claude API.", status: 502 };
+  }
+  return { reply, error: null, status: 200 };
+}
+
+export async function callOpenRouter(apiKey, model, history, referer) {
+  const messages = [{ role: "system", content: SYSTEM_PROMPT }, ...history];
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": referer || "https://voice-assistant-web-rose.vercel.app",
+      "X-Title": "Voice Assistant",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 300,
+      messages,
+    }),
+    signal: AbortSignal.timeout(28000),
+  });
+
+  const rawText = await res.text();
+  let data = {};
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    data = {};
+  }
+
+  if (!res.ok) {
+    const errMsg = data?.error?.message || rawText || `HTTP ${res.status}`;
+    return { reply: null, error: `OpenRouter API error: ${errMsg}`, status: res.status };
+  }
+
+  const reply = extractOpenRouterReply(data);
+  if (!reply) {
+    return { reply: null, error: "Error: Empty reply from OpenRouter.", status: 502 };
   }
   return { reply, error: null, status: 200 };
 }

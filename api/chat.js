@@ -1,5 +1,5 @@
 import {
-  DEFAULT_OPENROUTER_MODEL,
+  DEFAULT_CLAUDE_MODEL,
   callAnthropic,
   callOpenRouter,
   generateOfflineReply,
@@ -17,7 +17,7 @@ export async function POST(request) {
   }
 
   const userText = String(payload?.userText || "").trim();
-  const model = String(payload?.model || DEFAULT_OPENROUTER_MODEL).trim() || DEFAULT_OPENROUTER_MODEL;
+  const model = String(payload?.model || DEFAULT_CLAUDE_MODEL).trim() || DEFAULT_CLAUDE_MODEL;
   const cleanHistory = trimTrailingUser(sanitizeHistory(payload?.history));
 
   if (!userText) {
@@ -26,18 +26,18 @@ export async function POST(request) {
 
   const updatedHistory = [...cleanHistory, { role: "user", content: userText }];
   const uiKey = String(payload?.apiKey || "").trim();
-  const { openrouterKey, anthropicKey } = getEnvKeys();
-  const effectiveKey = uiKey || openrouterKey || anthropicKey;
+  const { anthropicKey, openrouterKey } = getEnvKeys();
+  const effectiveKey = uiKey || anthropicKey || openrouterKey;
 
   try {
-    if (effectiveKey && effectiveKey !== "PASTE_YOUR_OPENROUTER_API_KEY_HERE") {
+    if (effectiveKey && effectiveKey !== "PASTE_YOUR_API_KEY_HERE") {
       const origin = new URL(request.url).origin;
-      const isAnthropic = effectiveKey.startsWith("sk-ant-");
-      const targetModel = isAnthropic && model.includes("/") ? model.split("/").slice(1).join("/") : model;
+      const isOpenRouter = effectiveKey.startsWith("sk-or-");
+      const targetModel = isOpenRouter && !model.includes("/") ? `anthropic/${model}` : model;
 
-      const result = isAnthropic
-        ? await callAnthropic(effectiveKey, targetModel, updatedHistory)
-        : await callOpenRouter(effectiveKey, model, updatedHistory, origin);
+      const result = isOpenRouter
+        ? await callOpenRouter(effectiveKey, targetModel, updatedHistory, origin)
+        : await callAnthropic(effectiveKey, model, updatedHistory);
 
       if (result.error || !result.reply) {
         return Response.json(
@@ -53,7 +53,7 @@ export async function POST(request) {
       return Response.json({
         reply: result.reply,
         history: finalHistory,
-        backend: isAnthropic ? `Anthropic (${targetModel})` : `OpenRouter (${model})`,
+        backend: isOpenRouter ? `OpenRouter (${targetModel})` : `Claude (${model})`,
       });
     }
 
