@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8765"))
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
+DEFAULT_OPENROUTER_MODEL = "openrouter/auto"
 
 SYSTEM_PROMPT = (
     "You are a friendly voice assistant talking to the user on a phone call. "
@@ -37,8 +37,8 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
 
 
 def load_env_keys() -> tuple[str, str]:
-    anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 
     env_file = BASE_DIR / ".env"
     if env_file.is_file():
@@ -49,12 +49,12 @@ def load_env_keys() -> tuple[str, str]:
             key, value = stripped.split("=", 1)
             k = key.strip()
             v = value.strip().strip('"').strip("'")
-            if k == "ANTHROPIC_API_KEY" and not anthropic_key:
-                anthropic_key = v
-            elif k == "OPENROUTER_API_KEY" and not openrouter_key:
+            if k == "OPENROUTER_API_KEY" and not openrouter_key:
                 openrouter_key = v
+            elif k == "ANTHROPIC_API_KEY" and not anthropic_key:
+                anthropic_key = v
 
-    return anthropic_key, openrouter_key
+    return openrouter_key, anthropic_key
 
 
 def trim_trailing_user(history: list[dict]) -> list[dict]:
@@ -178,47 +178,8 @@ def generate_offline_reply(user_text: str) -> str:
         return "பரவாயில்லை! வேறு ஏதாவது உதவி வேண்டுமா?" if is_tamil else "You are welcome. Let me know if you need anything else."
 
     if is_tamil:
-        return f"நீங்கள் சொன்னது கேட்டது: {user_text}. முழு Claude பதில்களுக்கு உங்கள் Anthropic API key-ஐ Settings-ல் உள்ளிடவும்."
-    return f"I heard you say: {user_text}. Add your Anthropic API key in Settings for full Claude replies, or ask me the time, date, or quick math."
-
-
-def call_anthropic(api_key: str, model: str, history: list[dict]) -> tuple[str | None, str | None, int]:
-    body = json.dumps(
-        {
-            "model": model,
-            "max_tokens": 300,
-            "system": SYSTEM_PROMPT,
-            "messages": history,
-        }
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=body,
-        method="POST",
-        headers={
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        },
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        reply = extract_anthropic_reply(data)
-        if not reply:
-            return None, "Error: Empty reply from Claude API.", HTTPStatus.BAD_GATEWAY
-        return reply, None, HTTPStatus.OK
-    except urllib.error.HTTPError as err:
-        err_raw = err.read().decode("utf-8", errors="replace")
-        try:
-            err_msg = json.loads(err_raw).get("error", {}).get("message") or err_raw
-        except Exception:
-            err_msg = err_raw or f"HTTP {err.code}"
-        return None, f"API error: {err_msg}", err.code
-    except Exception as exc:
-        return None, f"Network error: {exc}", HTTPStatus.BAD_GATEWAY
+        return f"நீங்கள் சொன்னது கேட்டது: {user_text}. முழு AI பதில்களுக்கு உங்கள் OpenRouter API key-ஐ மேலே உள்ளிடவும்."
+    return f"I heard you say: {user_text}. Enter your OpenRouter API key above for full AI replies, or ask me the time, date, or quick math."
 
 
 def call_openrouter(api_key: str, model: str, history: list[dict]) -> tuple[str | None, str | None, int]:
@@ -257,6 +218,45 @@ def call_openrouter(api_key: str, model: str, history: list[dict]) -> tuple[str 
         except Exception:
             err_msg = err_raw or f"HTTP {err.code}"
         return None, f"OpenRouter API error: {err_msg}", err.code
+    except Exception as exc:
+        return None, f"Network error: {exc}", HTTPStatus.BAD_GATEWAY
+
+
+def call_anthropic(api_key: str, model: str, history: list[dict]) -> tuple[str | None, str | None, int]:
+    body = json.dumps(
+        {
+            "model": model,
+            "max_tokens": 300,
+            "system": SYSTEM_PROMPT,
+            "messages": history,
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=body,
+        method="POST",
+        headers={
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        reply = extract_anthropic_reply(data)
+        if not reply:
+            return None, "Error: Empty reply from Anthropic API.", HTTPStatus.BAD_GATEWAY
+        return reply, None, HTTPStatus.OK
+    except urllib.error.HTTPError as err:
+        err_raw = err.read().decode("utf-8", errors="replace")
+        try:
+            err_msg = json.loads(err_raw).get("error", {}).get("message") or err_raw
+        except Exception:
+            err_msg = err_raw or f"HTTP {err.code}"
+        return None, f"Anthropic API error: {err_msg}", err.code
     except Exception as exc:
         return None, f"Network error: {exc}", HTTPStatus.BAD_GATEWAY
 
@@ -364,13 +364,13 @@ class VoiceAssistantHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/health":
-            anthropic_key, openrouter_key = load_env_keys()
-            has_env = bool(anthropic_key or openrouter_key)
+            openrouter_key, anthropic_key = load_env_keys()
+            has_env = bool(openrouter_key or anthropic_key)
             ollama_model = get_ollama_model()
-            if anthropic_key:
-                backend = "Claude API"
-            elif openrouter_key:
+            if openrouter_key:
                 backend = "OpenRouter"
+            elif anthropic_key:
+                backend = "Anthropic API"
             elif ollama_model:
                 backend = f"Ollama ({ollama_model})"
             else:
@@ -381,7 +381,7 @@ class VoiceAssistantHandler(SimpleHTTPRequestHandler):
                 {
                     "ok": True,
                     "hasEnvKey": has_env,
-                    "preferredProvider": "anthropic",
+                    "preferredProvider": "openrouter",
                     "backend": backend,
                     "ollamaModel": ollama_model,
                     "windowsSpeech": os.name == "nt",
@@ -435,7 +435,7 @@ class VoiceAssistantHandler(SimpleHTTPRequestHandler):
             return
 
         user_text = str(payload.get("userText", "")).strip()
-        model = str(payload.get("model", DEFAULT_CLAUDE_MODEL)).strip() or DEFAULT_CLAUDE_MODEL
+        model = str(payload.get("model", DEFAULT_OPENROUTER_MODEL)).strip() or DEFAULT_OPENROUTER_MODEL
         history = payload.get("history", [])
         if not isinstance(history, list):
             history = []
@@ -448,18 +448,18 @@ class VoiceAssistantHandler(SimpleHTTPRequestHandler):
         updated_history.append({"role": "user", "content": user_text})
 
         ui_key = str(payload.get("apiKey", "")).strip()
-        env_anthropic_key, env_openrouter_key = load_env_keys()
-        effective_key = ui_key or env_anthropic_key or env_openrouter_key
+        env_openrouter_key, env_anthropic_key = load_env_keys()
+        effective_key = ui_key or env_openrouter_key or env_anthropic_key
 
         if effective_key and effective_key != "PASTE_YOUR_API_KEY_HERE":
-            is_openrouter = effective_key.startswith("sk-or-")
-            if is_openrouter:
-                target_model = model if "/" in model else f"anthropic/{model}"
-                reply, err, status = call_openrouter(effective_key, target_model, updated_history)
-                backend = f"OpenRouter ({target_model})"
+            use_anthropic = effective_key.startswith("sk-ant-")
+            if use_anthropic:
+                anthropic_model = model.split("/", 1)[-1] if "/" in model else model
+                reply, err, status = call_anthropic(effective_key, anthropic_model, updated_history)
+                backend = f"Anthropic ({anthropic_model})"
             else:
-                reply, err, status = call_anthropic(effective_key, model, updated_history)
-                backend = f"Claude ({model})"
+                reply, err, status = call_openrouter(effective_key, model, updated_history)
+                backend = f"OpenRouter ({model})"
 
             if err or not reply:
                 self._send_json(
@@ -502,7 +502,7 @@ class VoiceAssistantHandler(SimpleHTTPRequestHandler):
 def main():
     server = ExclusiveThreadingHTTPServer((HOST, PORT), VoiceAssistantHandler)
     url = f"http://{HOST}:{PORT}"
-    print(f"Voice Assistant with Claude running at {url}")
+    print(f"Voice Assistant (OpenRouter Preferred) running at {url}")
     print("Press Ctrl+C to stop.")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Assistant with Claude</title>
-  <meta name="description" content="Voice Assistant supporting Tamil (ta-IN) and English (en-IN) speech recognition, Claude API, and spoken responses." />
+  <title>Voice Assistant — Tamil &amp; English AI Phone Call</title>
+  <meta name="description" content="Voice Assistant supporting Tamil (ta-IN) and English (en-IN) speech recognition, OpenRouter AI, and spoken responses." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
         <div class="brand-dot" aria-hidden="true"></div>
         <div>
           <h1>Voice Assistant</h1>
-          <p class="subtitle">Claude API &middot; Tamil (ta-IN) &amp; English (en-IN)</p>
+          <p class="subtitle">OpenRouter API &middot; Tamil (ta-IN) &amp; English (en-IN)</p>
         </div>
       </div>
       <div class="header-actions">
@@ -27,17 +27,18 @@
 
     <section id="settingsPanel" class="settings">
       <div class="field field-wide">
-        <label for="apiKeyInput">Anthropic API Key</label>
-        <input id="apiKeyInput" type="password" placeholder="sk-ant-... (optional if ANTHROPIC_API_KEY env var is set)" autocomplete="off" />
+        <label for="apiKeyInput">OpenRouter API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="sk-or-v1-... (optional if OPENROUTER_API_KEY env var is set)" autocomplete="off" />
       </div>
       <div class="field">
-        <label for="modelInput">Model</label>
-        <input id="modelInput" list="modelOptions" value="claude-sonnet-5-6" placeholder="claude-sonnet-5-6" />
+        <label for="modelInput">OpenRouter Model</label>
+        <input id="modelInput" list="modelOptions" value="openrouter/auto" placeholder="openrouter/auto" />
         <datalist id="modelOptions">
-          <option value="claude-sonnet-5-6"></option>
-          <option value="claude-sonnet-4-5"></option>
-          <option value="claude-sonnet-4-6"></option>
           <option value="openrouter/auto"></option>
+          <option value="anthropic/claude-sonnet-4.5"></option>
+          <option value="anthropic/claude-3.5-sonnet"></option>
+          <option value="google/gemini-2.5-flash"></option>
+          <option value="openai/gpt-4o-mini"></option>
         </datalist>
       </div>
       <div class="field">
@@ -68,7 +69,7 @@
     <section id="replyText" class="conversation" aria-live="polite">
       <div class="placeholder">
         <p class="placeholder-title">Tap <strong>Talk</strong> and speak, or type below.</p>
-        <p class="placeholder-sub">Supports Tamil (<code>ta-IN</code>) with automatic <code>en-IN</code> fallback, Claude API, and offline mode when no key is set.</p>
+        <p class="placeholder-sub">Supports Tamil (<code>ta-IN</code>) with automatic <code>en-IN</code> fallback, OpenRouter models, and offline mode when no key is set.</p>
         <div class="quick-chips">
           <button type="button" class="chip" data-prompt="Hello! How are you?">Say hello</button>
           <button type="button" class="chip" data-prompt="What time is it?">Check time</button>

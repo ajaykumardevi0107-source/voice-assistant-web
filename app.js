@@ -31,17 +31,17 @@ let useWindowsMicFallback = false;
 let activeAudio = null;
 let activeAudioUrl = null;
 
-apiKeyInput.value = localStorage.getItem("anthropic_api_key") || "";
+apiKeyInput.value = localStorage.getItem("openrouter_api_key") || "";
 apiKeyInput.addEventListener("input", () => {
-  localStorage.setItem("anthropic_api_key", apiKeyInput.value.trim());
+  localStorage.setItem("openrouter_api_key", apiKeyInput.value.trim());
 });
 
-const savedModel = localStorage.getItem("claude_model");
+const savedModel = localStorage.getItem("openrouter_model");
 if (savedModel) {
   modelInput.value = savedModel;
 }
 modelInput.addEventListener("input", () => {
-  localStorage.setItem("claude_model", modelInput.value.trim() || "claude-sonnet-5-6");
+  localStorage.setItem("openrouter_model", modelInput.value.trim() || "openrouter/auto");
 });
 
 const savedAutoSpeak = localStorage.getItem("voice_assistant_autospeak");
@@ -250,7 +250,7 @@ async function sendMessage(userText) {
   sendButton.disabled = true;
 
   const key = apiKeyInput.value.trim();
-  const model = modelInput.value.trim() || "claude-sonnet-5-6";
+  const model = modelInput.value.trim() || "openrouter/auto";
   renderMessageElement("user", userText);
   setStatus("Thinking...", "thinking");
 
@@ -459,7 +459,7 @@ clearButton.addEventListener("click", () => {
   replyText.innerHTML = `
     <div class="placeholder">
       <p class="placeholder-title">Tap <strong>Talk</strong> and speak, or type below.</p>
-      <p class="placeholder-sub">Supports Tamil (<code>ta-IN</code>) with automatic <code>en-IN</code> fallback, Claude API, and offline mode when no key is set.</p>
+      <p class="placeholder-sub">Supports Tamil (<code>ta-IN</code>) with automatic <code>en-IN</code> fallback, OpenRouter models, and offline mode when no key is set.</p>
       <div class="quick-chips">
         <button type="button" class="chip" data-prompt="Hello! How are you?">Say hello</button>
         <button type="button" class="chip" data-prompt="What time is it?">Check time</button>
